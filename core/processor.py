@@ -228,11 +228,12 @@ class Processor:
                         # jump to vj
                         new_issue_ptr = len(self.program)
                         for idx, inst in enumerate(self.program):
-                            if inst.pc == rs.vj:
+                            if inst.pc == (rs.vj or 0):
                                 new_issue_ptr = idx
                                 break
                         self.issue_pointer = new_issue_ptr
                         rs.result = 0
+
                     elif op == Opcode.STORE.name:
                         rs.result = 0 # No result
 

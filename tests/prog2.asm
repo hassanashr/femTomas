@@ -10,4 +10,4 @@ LOOP:
 SUB R5, R5, R6
 BEQ R5, R0, END
 BEQ R0, R0, LOOP     # forced loop back
-END: RET
+END:
