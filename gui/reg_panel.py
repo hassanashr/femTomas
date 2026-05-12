@@ -1,37 +1,41 @@
-import tkinter as tk
-from tkinter import ttk
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QTableWidget, QTableWidgetItem, QHeaderView
+from PyQt6.QtGui import QColor
 
-class RegPanel(ttk.LabelFrame):
-    def __init__(self, parent, color_waiting, color_changed):
-        super().__init__(parent, text="REGISTER FILE")
-        self.color_waiting = color_waiting
-        self.color_changed = color_changed
+class RegPanel(QWidget):
+    def __init__(self, color_waiting, color_changed):
+        super().__init__()
+        self.color_waiting = QColor(color_waiting)
+        self.color_changed = QColor(color_changed)
         self.prev_vals = [0] * 8
         
-        self.tree = ttk.Treeview(self, columns=("Reg", "Value", "Qi"), show="headings", height=9)
-        self.tree.heading("Reg", text="Reg")
-        self.tree.heading("Value", text="Value (hex/dec)")
-        self.tree.heading("Qi", text="Qi")
-        self.tree.column("Reg", width=50)
-        self.tree.column("Value", width=120)
-        self.tree.column("Qi", width=80)
-        self.tree.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("REGISTER FILE"))
         
-        self.tree.tag_configure("waiting", background=self.color_waiting)
-        self.tree.tag_configure("changed", background=self.color_changed)
+        self.tree = QTableWidget(0, 3)
+        self.tree.setHorizontalHeaderLabels(["Reg", "Value (hex/dec)", "Qi"])
+        self.tree.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        layout.addWidget(self.tree)
+        
+        self.setLayout(layout)
         
     def update_regs(self, reg_file):
-        self.tree.delete(*self.tree.get_children())
+        self.tree.setRowCount(0)
         for i in range(8):
             val = reg_file.values[i]
             qi = reg_file.qi[i]
             
-            tags = ()
-            if qi is not None:
-                tags = ("waiting",)
-            elif val != self.prev_vals[i]:
-                tags = ("changed",)
+            row = self.tree.rowCount()
+            self.tree.insertRow(row)
+            
+            hex_val = f"0x{val:04X}"
+            items = [f"R{i}", f"{hex_val} ({val})", qi if qi else ""]
+            
+            for col, val_str in enumerate(items):
+                item = QTableWidgetItem(val_str)
+                if qi is not None:
+                    item.setBackground(self.color_waiting)
+                elif val != self.prev_vals[i]:
+                    item.setBackground(self.color_changed)
+                self.tree.setItem(row, col, item)
                 
             self.prev_vals[i] = val
-            hex_val = f"0x{val:04X}"
-            self.tree.insert("", "end", values=(f"R{i}", f"{hex_val} ({val})", qi if qi else ""), tags=tags)

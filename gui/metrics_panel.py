@@ -1,37 +1,40 @@
-import tkinter as tk
-from tkinter import ttk
+from PyQt6.QtWidgets import QWidget, QGridLayout, QLabel
 
-class MetricsPanel(ttk.LabelFrame):
-    def __init__(self, parent):
-        super().__init__(parent, text="METRICS")
+class MetricsPanel(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QGridLayout()
+        layout.addWidget(QLabel("METRICS"), 0, 0, 1, 2)
         
-        self.lbl_cycles = ttk.Label(self, text="Total Cycles: 0")
-        self.lbl_cycles.grid(row=0, column=0, sticky=tk.W, padx=10, pady=5)
+        self.lbl_cycles = QLabel("Total Cycles: 0")
+        layout.addWidget(self.lbl_cycles, 1, 0)
         
-        self.lbl_instr = ttk.Label(self, text="Instructions Completed: 0")
-        self.lbl_instr.grid(row=1, column=0, sticky=tk.W, padx=10, pady=5)
+        self.lbl_instr = QLabel("Instructions Completed: 0")
+        layout.addWidget(self.lbl_instr, 2, 0)
         
-        self.lbl_ipc = ttk.Label(self, text="IPC: 0.00")
-        self.lbl_ipc.grid(row=2, column=0, sticky=tk.W, padx=10, pady=5)
+        self.lbl_ipc = QLabel("IPC: 0.00")
+        layout.addWidget(self.lbl_ipc, 3, 0)
         
-        self.lbl_branches = ttk.Label(self, text="Branch Count: 0")
-        self.lbl_branches.grid(row=0, column=1, sticky=tk.W, padx=10, pady=5)
+        self.lbl_branches = QLabel("Branch Count: 0")
+        layout.addWidget(self.lbl_branches, 1, 1)
         
-        self.lbl_mispred = ttk.Label(self, text="Mispredictions: 0")
-        self.lbl_mispred.grid(row=1, column=1, sticky=tk.W, padx=10, pady=5)
+        self.lbl_mispred = QLabel("Mispredictions: 0")
+        layout.addWidget(self.lbl_mispred, 2, 1)
         
-        self.lbl_mispred_pct = ttk.Label(self, text="Misprediction %: N/A")
-        self.lbl_mispred_pct.grid(row=2, column=1, sticky=tk.W, padx=10, pady=5)
+        self.lbl_mispred_pct = QLabel("Misprediction %: N/A")
+        layout.addWidget(self.lbl_mispred_pct, 3, 1)
+        
+        self.setLayout(layout)
         
     def update_metrics(self, metrics, total_cycles):
-        self.lbl_cycles.config(text=f"Total Cycles: {total_cycles}")
-        self.lbl_instr.config(text=f"Instructions Completed: {metrics.instructions_completed}")
+        self.lbl_cycles.setText(f"Total Cycles: {total_cycles}")
+        self.lbl_instr.setText(f"Instructions Completed: {metrics.instructions_completed}")
         
         ipc = metrics.instructions_completed / total_cycles if total_cycles > 0 else 0.0
-        self.lbl_ipc.config(text=f"IPC: {ipc:.2f}")
+        self.lbl_ipc.setText(f"IPC: {ipc:.2f}")
         
-        self.lbl_branches.config(text=f"Branch Count: {metrics.branch_count}")
-        self.lbl_mispred.config(text=f"Mispredictions: {metrics.mispredictions}")
+        self.lbl_branches.setText(f"Branch Count: {metrics.branch_count}")
+        self.lbl_mispred.setText(f"Mispredictions: {metrics.mispredictions}")
         
         pct = (metrics.mispredictions / metrics.branch_count * 100) if metrics.branch_count > 0 else 0.0
-        self.lbl_mispred_pct.config(text=f"Misprediction %: {pct:.1f}%" if metrics.branch_count > 0 else "Misprediction %: N/A")
+        self.lbl_mispred_pct.setText(f"Misprediction %: {pct:.1f}%" if metrics.branch_count > 0 else "Misprediction %: N/A")

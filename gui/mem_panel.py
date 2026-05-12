@@ -1,20 +1,25 @@
-import tkinter as tk
-from tkinter import ttk
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QTableWidget, QTableWidgetItem, QHeaderView
 
-class MemPanel(ttk.LabelFrame):
-    def __init__(self, parent):
-        super().__init__(parent, text="MEMORY VIEWER")
-        self.tree = ttk.Treeview(self, columns=("Address", "Value"), show="headings", height=8)
-        self.tree.heading("Address", text="Address")
-        self.tree.heading("Value", text="Value (hex/dec)")
-        self.tree.column("Address", width=80)
-        self.tree.column("Value", width=120)
-        self.tree.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+class MemPanel(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("MEMORY VIEWER"))
+        
+        self.tree = QTableWidget(0, 2)
+        self.tree.setHorizontalHeaderLabels(["Address", "Value (hex/dec)"])
+        self.tree.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        layout.addWidget(self.tree)
+        
+        self.setLayout(layout)
         
     def update_mem(self, mem_data):
-        self.tree.delete(*self.tree.get_children())
-        # Sort and display existing memory
+        self.tree.setRowCount(0)
         for addr in sorted(mem_data.keys()):
             val = mem_data[addr]
             hex_val = f"0x{val:04X}"
-            self.tree.insert("", "end", values=(addr, f"{hex_val} ({val})"))
+            
+            row = self.tree.rowCount()
+            self.tree.insertRow(row)
+            self.tree.setItem(row, 0, QTableWidgetItem(str(addr)))
+            self.tree.setItem(row, 1, QTableWidgetItem(f"{hex_val} ({val})"))

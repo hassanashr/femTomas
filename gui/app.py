@@ -1,5 +1,7 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
+import sys
+from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QMessageBox
+from PyQt6.QtCore import QTimer
+
 from core.processor import Processor
 from core.memory import Memory
 from core.isa import parse_program, ParseError
@@ -12,11 +14,11 @@ from gui.reg_panel import RegPanel
 from gui.mem_panel import MemPanel
 from gui.metrics_panel import MetricsPanel
 
-class App(tk.Tk):
+class App(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.title("femTomas — Tomasulo Algorithm Simulator")
-        self.geometry("1400x900")
+        self.setWindowTitle("femTomas — Tomasulo Algorithm Simulator")
+        self.resize(1400, 900)
         
         # Color constants
         self.COLOUR_BUSY     = "#dbeafe"
@@ -28,49 +30,47 @@ class App(tk.Tk):
         self.processor = None
         self.running = False
         
-        try:
-            self._setup_ui()
-        except Exception as e:
-            print(f"Error starting UI layout: {e}")
+        self.timer = QTimer()
+        self.timer.timeout.connect(self._run_loop_step)
+        
+        self._setup_ui()
 
     def _setup_ui(self):
-        # Layout Frames
-        top_frame = ttk.Frame(self)
-        top_frame.pack(fill=tk.X, padx=10, pady=5)
+        main_widget = QWidget()
+        main_layout = QVBoxLayout()
         
-        mid1_frame = ttk.Frame(self)
-        mid1_frame.pack(fill=tk.X, padx=10, pady=5)
+        top_layout = QHBoxLayout()
+        self.input_panel = InputPanel(self.load_program)
+        top_layout.addWidget(self.input_panel, 1)
         
-        mid2_frame = ttk.Frame(self)
-        mid2_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+        self.control_panel = ControlPanel(self.step, self.run_sim, self.pause, self.reset)
+        top_layout.addWidget(self.control_panel, 2)
         
-        bottom_frame = ttk.Frame(self)
-        bottom_frame.pack(fill=tk.X, padx=10, pady=5)
-
-        # Populate top_frame
-        self.input_panel = InputPanel(top_frame, self.load_program)
-        self.input_panel.pack(side=tk.LEFT, fill=tk.Y)
+        main_layout.addLayout(top_layout)
         
-        self.control_panel = ControlPanel(top_frame, self.step, self.run_sim, self.pause, self.reset)
-        self.control_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=10)
-
-        # Populate mid1_frame
-        self.timing_table = TimingTable(mid1_frame, self.COLOUR_CHANGED)
-        self.timing_table.pack(fill=tk.BOTH, expand=True)
-
-        # Populate mid2_frame
-        self.rs_panel = RSPanel(mid2_frame, self.COLOUR_BUSY)
-        self.rs_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.timing_table = TimingTable(self.COLOUR_CHANGED)
+        main_layout.addWidget(self.timing_table)
         
-        self.reg_panel = RegPanel(mid2_frame, self.COLOUR_WAITING, self.COLOUR_CHANGED)
-        self.reg_panel.pack(side=tk.LEFT, fill=tk.Y, padx=10)
-
-        # Populate bottom_frame
-        self.mem_panel = MemPanel(bottom_frame)
-        self.mem_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        mid_layout = QHBoxLayout()
+        self.rs_panel = RSPanel(self.COLOUR_BUSY)
+        mid_layout.addWidget(self.rs_panel, 2)
         
-        self.metrics_panel = MetricsPanel(bottom_frame)
-        self.metrics_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=10)
+        self.reg_panel = RegPanel(self.COLOUR_WAITING, self.COLOUR_CHANGED)
+        mid_layout.addWidget(self.reg_panel, 1)
+        
+        main_layout.addLayout(mid_layout)
+        
+        bottom_layout = QHBoxLayout()
+        self.mem_panel = MemPanel()
+        bottom_layout.addWidget(self.mem_panel, 1)
+        
+        self.metrics_panel = MetricsPanel()
+        bottom_layout.addWidget(self.metrics_panel, 1)
+        
+        main_layout.addLayout(bottom_layout)
+        
+        main_widget.setLayout(main_layout)
+        self.setCentralWidget(main_widget)
 
     def load_program(self, code_lines, start_pc, mem_data):
         try:
@@ -81,45 +81,46 @@ class App(tk.Tk):
                 
             self.processor = Processor(program, memory)
             self.update_gui()
-            messagebox.showinfo("Success", "Program loaded successfully!")
+            QMessageBox.information(self, "Success", "Program loaded successfully!")
         except ParseError as pe:
-            messagebox.showerror("Parse Error", str(pe))
+            QMessageBox.critical(self, "Parse Error", str(pe))
 
     def step(self):
         if not self.processor:
             return
         if self.processor.is_done():
-            messagebox.showinfo("Done", "Simulation has completed.")
+            self.pause()
+            QMessageBox.information(self, "Done", "Simulation has completed.")
             return
             
         try:
             self.processor.step()
             self.update_gui()
         except Exception as e:
-            messagebox.showerror("Simulation Error", str(e))
+            QMessageBox.critical(self, "Simulation Error", str(e))
             self.pause()
 
     def run_sim(self):
         if not self.processor or self.processor.is_done():
             return
         self.running = True
-        self._run_loop()
+        self.timer.start(200) # 200 ms interval
         
-    def _run_loop(self):
+    def _run_loop_step(self):
         if self.running and not self.processor.is_done():
             self.step()
-            self.after(200, self._run_loop)
         elif self.processor.is_done() and self.running:
-            self.running = False
-            messagebox.showinfo("Done", "Simulation finished to completion.")
+            self.pause()
+            QMessageBox.information(self, "Done", "Simulation finished to completion.")
 
     def pause(self):
         self.running = False
+        self.timer.stop()
 
     def reset(self):
         self.pause()
         self.processor = None
-        self.input_panel._load() # trigger reload
+        self.input_panel._load()
         
     def update_gui(self):
         snap = self.processor.get_state_snapshot()
@@ -131,5 +132,7 @@ class App(tk.Tk):
         self.metrics_panel.update_metrics(snap.metrics, snap.cycle)
 
 def launch_gui():
-    app = App()
-    app.mainloop()
+    app_inst = QApplication(sys.argv)
+    window = App()
+    window.show()
+    sys.exit(app_inst.exec())
